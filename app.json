@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "HamSafar",
+    "slug": "hamsafar",
+    "scheme": "hamsafar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hamsafar.mobile",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "HamSafar uses your location to match safe carpools and live tracking.",
+        "NSPhotoLibraryUsageDescription": "HamSafar needs photo access for CNIC verification uploads.",
+        "NSCameraUsageDescription": "HamSafar needs camera access to capture CNIC verification photos."
+      }
+    },
+    "android": {
+      "package": "com.hamsafar.mobile",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}
