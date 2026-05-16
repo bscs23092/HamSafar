@@ -1,4 +1,4 @@
-import { PropsWithChildren, createContext, useContext, useMemo } from "react";
+import { PropsWithChildren, createContext, useContext, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useFonts } from "expo-font";
 import {
@@ -7,10 +7,12 @@ import {
   Poppins_600SemiBold,
 } from "@expo-google-fonts/poppins";
 
-import { colors, radius, spacing, typography } from "./tokens";
+import { darkColors, lightColors, radius, spacing, typography } from "./tokens";
+import { ThemeMode } from "../types";
 
 type Theme = {
-  colors: typeof colors;
+  mode: ThemeMode;
+  colors: typeof darkColors;
   radius: typeof radius;
   spacing: typeof spacing;
   typography: typeof typography;
@@ -19,10 +21,13 @@ type Theme = {
     label: string;
     heading: string;
   };
+  toggleMode: () => void;
+  setMode: (mode: ThemeMode) => void;
 };
 
-const theme: Theme = {
-  colors,
+const ThemeContext = createContext<Theme>({
+  mode: "dark",
+  colors: darkColors,
   radius,
   spacing,
   typography,
@@ -31,24 +36,41 @@ const theme: Theme = {
     label: "Poppins_500Medium",
     heading: "Poppins_600SemiBold",
   },
-};
-
-const ThemeContext = createContext(theme);
+  toggleMode: () => undefined,
+  setMode: () => undefined,
+});
 
 export function ThemeProvider({ children }: PropsWithChildren) {
+  const [mode, setMode] = useState<ThemeMode>("dark");
   const [loaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
     Poppins_600SemiBold,
   });
 
-  const value = useMemo(() => theme, []);
+  const value = useMemo<Theme>(
+    () => ({
+      mode,
+      colors: mode === "dark" ? darkColors : lightColors,
+      radius,
+      spacing,
+      typography,
+      fonts: {
+        body: "Poppins_400Regular",
+        label: "Poppins_500Medium",
+        heading: "Poppins_600SemiBold",
+      },
+      toggleMode: () => setMode((current) => (current === "dark" ? "light" : "dark")),
+      setMode,
+    }),
+    [mode],
+  );
 
   if (!loaded) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>HamSafar</Text>
+      <View style={[styles.loading, { backgroundColor: value.colors.background }]}>
+        <ActivityIndicator size="large" color={value.colors.primary} />
+        <Text style={[styles.loadingText, { color: value.colors.white }]}>HamSafar</Text>
       </View>
     );
   }
@@ -63,13 +85,11 @@ export function useTheme() {
 const styles = StyleSheet.create({
   loading: {
     flex: 1,
-    backgroundColor: colors.background,
     alignItems: "center",
     justifyContent: "center",
     gap: 14,
   },
   loadingText: {
-    color: colors.white,
     fontFamily: "Poppins_600SemiBold",
     fontSize: 22,
   },

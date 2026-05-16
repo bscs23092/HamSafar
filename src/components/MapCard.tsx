@@ -77,7 +77,7 @@ export function MapCard({ route, height = 220, currentPosition, dashed = false, 
 const styles = StyleSheet.create({
   frame: {
     overflow: "hidden",
-    borderRadius: 0,
+    borderRadius: 18,
   },
   map: {
     flex: 1,
@@ -85,6 +85,7 @@ const styles = StyleSheet.create({
   fallback: {
     overflow: "hidden",
     position: "relative",
+    borderRadius: 18,
   },
   fakeRoad: {
     position: "absolute",

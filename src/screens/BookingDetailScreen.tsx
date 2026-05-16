@@ -64,6 +64,11 @@ export function BookingDetailScreen() {
     currentBookings,
   );
   const searchMismatch = activeSearch ? !rideMatchesSearch(selectedRide, activeSearch) : false;
+  const searchLockedSeats =
+    !!activeSearch &&
+    !searchMismatch &&
+    selectedSeatIndexes.length > 0 &&
+    selectedSeatIndexes.length === activeSearch.seats;
   const cannotBook = ownRide || !bookingCheck.ok || searchMismatch;
 
   async function confirm() {
@@ -78,7 +83,7 @@ export function BookingDetailScreen() {
     if (activeSearch && !rideMatchesSearch(selectedRide, activeSearch)) {
       Alert.alert(
         "Ride does not match your search",
-        `This trip is ${selectedRide.origin.label} → ${selectedRide.destination.label}. Your search was ${activeSearch.origin} → ${activeSearch.destination} (${activeSearch.vehicleTypes.join(", ")}).`,
+        `This trip is ${selectedRide.origin.label} to ${selectedRide.destination.label}. Your search was ${activeSearch.origin} to ${activeSearch.destination} (${activeSearch.vehicleTypes.join(", ")}).`,
       );
       return;
     }
@@ -102,7 +107,7 @@ export function BookingDetailScreen() {
       <InfoCard>
         <View style={styles.driverRow}>
           <View style={[styles.avatar, { borderColor: theme.colors.primary, backgroundColor: driver.avatarColor }]}>
-            <Text style={[styles.initials, { color: theme.colors.white, fontFamily: theme.fonts.heading }]}>
+            <Text style={[styles.initials, { color: "#ffffff", fontFamily: theme.fonts.heading }]}>
               {driver.initials}
             </Text>
           </View>
@@ -151,12 +156,26 @@ export function BookingDetailScreen() {
       ) : null}
 
       <InfoCard>
-        <SectionHeader title="Choose seats" subtitle="Select one or more open seats." />
-        <SeatSelector seats={ride.seats} selected={selectedSeatIndexes} onToggle={toggleSeat} />
-        <Text style={[styles.selectionHint, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}> 
-          {selectedSeatIndexes.length > 0
-            ? `${selectedSeatIndexes.length} seat${selectedSeatIndexes.length > 1 ? "s" : ""} selected`
-            : "Tap any teal seat to confirm your selection."}
+        <SectionHeader
+          title={searchLockedSeats ? "Seats reserved from search" : "Choose seats"}
+          subtitle={
+            searchLockedSeats
+              ? `HamSafar pre-selected ${selectedSeatIndexes.length} seat${selectedSeatIndexes.length > 1 ? "s" : ""} from your search.`
+              : "Select one or more open seats."
+          }
+        />
+        <SeatSelector
+          seats={ride.seats}
+          selected={selectedSeatIndexes}
+          onToggle={toggleSeat}
+          disabled={searchLockedSeats}
+        />
+        <Text style={[styles.selectionHint, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
+          {searchLockedSeats
+            ? `${selectedSeatIndexes.length} seat${selectedSeatIndexes.length > 1 ? "s are" : " is"} locked in from your search. Confirm booking to continue.`
+            : selectedSeatIndexes.length > 0
+              ? `${selectedSeatIndexes.length} seat${selectedSeatIndexes.length > 1 ? "s" : ""} selected`
+              : "Tap any outlined seat to confirm your selection."}
         </Text>
       </InfoCard>
 

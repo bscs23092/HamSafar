@@ -37,7 +37,7 @@ export function DriverProfileScreen() {
           subtitle={`${driver.reviewCount} reviews | ${driver.reliabilityScore} reliability`}
           right={
             <View style={[styles.avatar, { backgroundColor: driver.avatarColor, borderColor: theme.colors.primary }]}> 
-              <Text style={[styles.initials, { color: theme.colors.white, fontFamily: theme.fonts.heading }]}> 
+              <Text style={[styles.initials, { color: "#ffffff", fontFamily: theme.fonts.heading }]}> 
                 {driver.initials}
               </Text>
             </View>

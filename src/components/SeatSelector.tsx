@@ -9,9 +9,10 @@ type Props = {
   selected: number[];
   onToggle: (index: number) => void;
   compact?: boolean;
+  disabled?: boolean;
 };
 
-export function SeatSelector({ seats, selected, onToggle, compact = false }: Props) {
+export function SeatSelector({ seats, selected, onToggle, compact = false, disabled = false }: Props) {
   const theme = useTheme();
 
   return (
@@ -22,15 +23,19 @@ export function SeatSelector({ seats, selected, onToggle, compact = false }: Pro
         return (
           <Pressable
             key={`${seat}-${index}`}
-            disabled={unavailable}
+            disabled={unavailable || disabled}
             onPress={() => onToggle(index)}
             style={[
               styles.seat,
               compact && styles.compactSeat,
               {
-                backgroundColor: isSelected || seat === "available" ? theme.colors.primary : theme.colors.surfaceRaised,
+                backgroundColor: unavailable
+                  ? theme.colors.surfaceRaised
+                  : isSelected
+                    ? theme.colors.primary
+                    : theme.colors.surfaceRaised,
                 borderColor: unavailable ? theme.colors.charcoal : theme.colors.primary,
-                opacity: unavailable ? 0.85 : 1,
+                opacity: unavailable ? 0.7 : disabled && !isSelected ? 0.85 : 1,
               },
             ]}
           >

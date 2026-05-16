@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
-import { Download, RotateCcw } from "lucide-react-native";
+import { Calendar, Download, Menu, Navigation, RotateCcw } from "lucide-react-native";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { AppScreen } from "../components/AppScreen";
+import { IconButton } from "../components/IconButton";
 import { InfoCard } from "../components/InfoCard";
 import { MapCard } from "../components/MapCard";
 import { Pill } from "../components/Pill";
@@ -17,13 +18,39 @@ import { saveReceiptToDevice } from "../utils/receipt";
 export function RidesScreen() {
   const navigation = useNavigation<any>();
   const theme = useTheme();
-  const { currentUser, rides, currentBookings, getRide, setActiveRideId } = useHamSafar();
-  const [mode, setMode] = useState<"passenger" | "driver">("passenger");
-  const [selectedRideId, setSelectedRideId] = useState<string | null>(currentBookings[0]?.rideId ?? null);
+  const { currentUser, currentBookings, getRide, getUser, getVehicle, setActiveRideId, openSidebar } = useHamSafar();
+  const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const [savingReceipt, setSavingReceipt] = useState(false);
-  const hosted = rides.filter((ride) => ride.driverId === currentUser.id);
-  const selected = selectedRideId ? getRide(selectedRideId) : undefined;
-  const selectedBooking = currentBookings.find((b) => b.rideId === selectedRideId);
+
+  const rows = useMemo(
+    () =>
+      currentBookings
+        .map((booking) => {
+          const ride = getRide(booking.rideId);
+          if (!ride) {
+            return null;
+          }
+          return { booking, ride };
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry != null),
+    [currentBookings, getRide],
+  );
+
+  useEffect(() => {
+    if (rows.length === 0) {
+      setSelectedRideId(null);
+      return;
+    }
+    if (!selectedRideId || !rows.some((entry) => entry.ride.id === selectedRideId)) {
+      setSelectedRideId(rows[0].ride.id);
+    }
+  }, [rows, selectedRideId]);
+
+  const selectedEntry = rows.find((entry) => entry.ride.id === selectedRideId) ?? rows[0];
+  const selected = selectedEntry?.ride;
+  const selectedBooking = selectedEntry?.booking;
+  const selectedDriver = selected ? getUser(selected.driverId) : undefined;
+  const selectedVehicle = selected ? getVehicle(selected.vehicleId) : undefined;
 
   async function downloadReceipt() {
     if (!selected) {
@@ -33,10 +60,7 @@ export function RidesScreen() {
     try {
       const path = await saveReceiptToDevice(selected, currentUser, selectedBooking);
       if (path) {
-        Alert.alert(
-          "Receipt saved",
-          `Saved to your device:\n${path}\n\nYou can open it from Files or your downloads folder.`,
-        );
+        Alert.alert("Receipt saved", `Saved to your device at:\n${path}`);
       }
     } catch {
       Alert.alert("Could not save receipt", "Please try again.");
@@ -46,19 +70,51 @@ export function RidesScreen() {
   }
 
   return (
-    <AppScreen header={<SectionHeader title="My rides" subtitle="Switch between trips you booked vs trips you drive." />}>
-      <View style={styles.toggle}>
-        <Pill label="Passenger" active={mode === "passenger"} onPress={() => setMode("passenger")} />
-        <Pill label="Driver" active={mode === "driver"} onPress={() => setMode("driver")} />
-      </View>
+    <AppScreen
+      header={
+        <View style={styles.headerRow}>
+          <IconButton onPress={openSidebar}>
+            <Menu size={20} color={theme.colors.primary} />
+          </IconButton>
+          <SectionHeader title="My rides" subtitle="Your confirmed and upcoming passenger bookings." />
+        </View>
+      }
+    >
+      {rows.length === 0 ? (
+        <InfoCard accent>
+          <SectionHeader
+            title="No bookings yet"
+            subtitle="Search a route first, then your booked rides, receipts, and live tracking will appear here."
+          />
+          <PrimaryButton label="Find a ride" onPress={() => navigation.navigate("SearchSheet")} />
+        </InfoCard>
+      ) : (
+        <>
+          <InfoCard>
+            <View style={styles.summaryRow}>
+              <View style={styles.summaryBlock}>
+                <Text style={[styles.summaryValue, { color: theme.colors.white, fontFamily: theme.fonts.heading }]}>
+                  {rows.length}
+                </Text>
+                <Text style={[styles.summaryLabel, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
+                  Active bookings
+                </Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryBlock}>
+                <Text style={[styles.summaryValue, { color: theme.colors.primary, fontFamily: theme.fonts.heading }]}>
+                  {selected?.time ?? "--"}
+                </Text>
+                <Text style={[styles.summaryLabel, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
+                  Next departure
+                </Text>
+              </View>
+            </View>
+          </InfoCard>
 
-      <View style={styles.rows}>
-        {mode === "passenger"
-          ? currentBookings.map((booking) => {
-              const ride = getRide(booking.rideId);
-              if (!ride) {
-                return null;
-              }
+          <View style={styles.rows}>
+            {rows.map(({ booking, ride }) => {
+              const driver = getUser(ride.driverId);
               return (
                 <Pressable
                   key={booking.id}
@@ -71,80 +127,98 @@ export function RidesScreen() {
                     },
                   ]}
                 >
-                  <Pill label="Passenger" active={ride.status === "upcoming" || ride.status === "live"} />
+                  <Pill
+                    label={booking.status === "completed" ? "Completed" : booking.status === "cancelled" ? "Cancelled" : "Upcoming"}
+                    active={booking.status !== "completed" && booking.status !== "cancelled"}
+                  />
                   <View style={styles.rowCopy}>
                     <Text style={[styles.rowTitle, { color: theme.colors.white, fontFamily: theme.fonts.label }]}>
-                      {ride.origin.label} → {ride.destination.label}
+                      {ride.origin.label} to {ride.destination.label}
                     </Text>
                     <Text style={[styles.rowSub, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-                      {ride.time} · Rs {ride.pricePerSeat} · {ride.status}
+                      {driver?.name ?? "Driver"} | {ride.date} | {ride.time}
                     </Text>
                   </View>
                 </Pressable>
               );
-            })
-          : hosted.map((ride) => (
-            <Pressable
-              key={ride.id}
-              onPress={() => setSelectedRideId(ride.id)}
-              style={[
-                styles.row,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: selectedRideId === ride.id ? theme.colors.primary : theme.colors.charcoal,
-                },
-              ]}
-            >
-              <Pill label="Driver" active={ride.status === "upcoming" || ride.status === "live"} />
-              <View style={styles.rowCopy}>
-                <Text style={[styles.rowTitle, { color: theme.colors.white, fontFamily: theme.fonts.label }]}>
-                  {ride.origin.label} → {ride.destination.label}
-                </Text>
-                <Text style={[styles.rowSub, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-                  {ride.time} · Rs {ride.pricePerSeat} · {ride.seats.filter((s) => s === "available").length} seats open
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-      </View>
+            })}
+          </View>
 
-      {selected ? (
-        <InfoCard>
-          <RouteTimeline
-            origin={selected.origin.label}
-            destination={selected.destination.label}
-            distanceLabel={`${selected.distanceKm} km · ${selected.durationMin} min`}
-          />
-          <MapCard route={selected.route} height={92} />
-          <View style={styles.actions}>
-            {mode === "passenger" ? (
+          {selected ? (
+            <InfoCard accent>
+              <SectionHeader
+                title={selectedDriver?.name ?? "Ride detail"}
+                subtitle={selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model} | Rs ${selected.pricePerSeat} per seat` : `Rs ${selected.pricePerSeat} per seat`}
+              />
+              <RouteTimeline
+                origin={selected.origin.label}
+                destination={selected.destination.label}
+                distanceLabel={`${selected.distanceKm} km | ${selected.durationMin} min`}
+              />
+              <MapCard route={selected.route} height={116} vehicleType={selectedVehicle?.type} />
+              <View style={styles.metaRow}>
+                <Pill label={selected.date} icon={<Calendar size={14} color={theme.colors.primary} />} />
+                <Pill label={`${selectedBooking?.selectedSeats.length ?? 0} seat booked`} />
+              </View>
+              <View style={styles.actions}>
+                <PrimaryButton
+                  label="Track ride"
+                  onPress={() => {
+                    setActiveRideId(selected.id);
+                    navigation.navigate("LiveTrip");
+                  }}
+                  icon={<Navigation size={17} color={theme.colors.white} />}
+                />
+                <PrimaryButton
+                  label="Receipt"
+                  variant="ghost"
+                  onPress={downloadReceipt}
+                  loading={savingReceipt}
+                  icon={<Download size={17} color={theme.colors.white} />}
+                />
+              </View>
               <PrimaryButton
-                label="Re-book"
+                label="Re-book route"
+                variant="ghost"
                 onPress={() => {
                   setActiveRideId(selected.id);
                   navigation.navigate("BookingDetail");
                 }}
                 icon={<RotateCcw size={17} color={theme.colors.white} />}
               />
-            ) : null}
-            <PrimaryButton
-              label={savingReceipt ? "Saving…" : "Download receipt"}
-              variant="ghost"
-              onPress={downloadReceipt}
-              loading={savingReceipt}
-              icon={<Download size={17} color={theme.colors.white} />}
-            />
-          </View>
-        </InfoCard>
-      ) : null}
+            </InfoCard>
+          ) : null}
+        </>
+      )}
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  toggle: {
+  headerRow: {
     flexDirection: "row",
-    gap: 10,
+    alignItems: "center",
+    gap: 12,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  summaryBlock: {
+    flex: 1,
+    gap: 4,
+  },
+  summaryDivider: {
+    width: 1,
+    alignSelf: "stretch",
+    backgroundColor: "rgba(74,74,74,0.7)",
+  },
+  summaryValue: {
+    fontSize: 24,
+  },
+  summaryLabel: {
+    fontSize: 12,
   },
   rows: {
     gap: 10,
@@ -159,12 +233,18 @@ const styles = StyleSheet.create({
   },
   rowCopy: {
     flex: 1,
+    gap: 3,
   },
   rowTitle: {
     fontSize: 14,
   },
   rowSub: {
     fontSize: 12,
+  },
+  metaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
   },
   actions: {
     flexDirection: "row",

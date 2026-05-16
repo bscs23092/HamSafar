@@ -206,7 +206,7 @@ export const vehicles: Vehicle[] = [
   },
 ];
 
-/** Bookable route catalog — search + booking must match origin, destination, and vehicle type. */
+/** Bookable route catalog; search + booking must match origin, destination, and vehicle type. */
 export const bookableRoutes: {
   origin: string;
   destination: string;
@@ -229,12 +229,14 @@ const itu = { label: "ITU Lahore", city: "Lahore", coordinate: { latitude: 31.52
 const johar = { label: "Johar Town", city: "Lahore", coordinate: { latitude: 31.4699, longitude: 74.2728 } };
 const gulberg = { label: "Gulberg Main Blvd", city: "Lahore", coordinate: { latitude: 31.5157, longitude: 74.3431 } };
 const modelTown = { label: "Model Town", city: "Lahore", coordinate: { latitude: 31.4714, longitude: 74.3152 } };
+const islamabad = { label: "Blue Area Islamabad", city: "Islamabad", coordinate: { latitude: 33.7148, longitude: 73.0567 } };
 
 export const rides: Ride[] = [
   {
     id: "r-1",
     driverId: "u-ahsan",
     vehicleId: "v-corolla",
+    scope: "campus",
     origin: dha,
     destination: itu,
     stops: [johar],
@@ -260,6 +262,7 @@ export const rides: Ride[] = [
     id: "r-4",
     driverId: "u-ahsan",
     vehicleId: "v-rickshaw",
+    scope: "city",
     origin: gulberg,
     destination: johar,
     stops: [modelTown],
@@ -284,6 +287,7 @@ export const rides: Ride[] = [
     id: "r-5",
     driverId: "u-ahsan",
     vehicleId: "v-corolla",
+    scope: "campus",
     origin: itu,
     destination: dha,
     stops: [johar],
@@ -308,6 +312,7 @@ export const rides: Ride[] = [
     id: "r-2",
     driverId: "u-fatima",
     vehicleId: "v-alto",
+    scope: "city",
     origin: johar,
     destination: gulberg,
     stops: [modelTown],
@@ -333,6 +338,7 @@ export const rides: Ride[] = [
     id: "r-6",
     driverId: "u-fatima",
     vehicleId: "v-van",
+    scope: "city",
     origin: dha,
     destination: gulberg,
     stops: [modelTown],
@@ -357,6 +363,7 @@ export const rides: Ride[] = [
     id: "r-7",
     driverId: "u-fatima",
     vehicleId: "v-alto",
+    scope: "campus",
     origin: itu,
     destination: modelTown,
     stops: [johar],
@@ -381,6 +388,7 @@ export const rides: Ride[] = [
     id: "r-3",
     driverId: "u-me",
     vehicleId: "v-sportage",
+    scope: "campus",
     origin: dha,
     destination: itu,
     stops: [johar],
@@ -405,6 +413,7 @@ export const rides: Ride[] = [
     id: "r-8",
     driverId: "u-omar",
     vehicleId: "v-changan",
+    scope: "campus",
     origin: dha,
     destination: itu,
     stops: [johar],
@@ -429,6 +438,7 @@ export const rides: Ride[] = [
     id: "r-9",
     driverId: "u-bilal",
     vehicleId: "v-civic",
+    scope: "campus",
     origin: dha,
     destination: itu,
     stops: [johar],
@@ -453,6 +463,7 @@ export const rides: Ride[] = [
     id: "r-10",
     driverId: "u-ahsan",
     vehicleId: "v-fortuner",
+    scope: "campus",
     origin: dha,
     destination: itu,
     stops: [],
@@ -469,6 +480,31 @@ export const rides: Ride[] = [
     pricePerSeat: 140,
     ladiesOnly: false,
     preferences: ["AC", "Music", "Luggage"],
+    status: "upcoming",
+    requests: [],
+  },
+  {
+    id: "r-11",
+    driverId: "u-omar",
+    vehicleId: "v-changan",
+    scope: "intercity",
+    origin: dha,
+    destination: islamabad,
+    stops: [],
+    route: [
+      dha.coordinate,
+      { latitude: 32.102, longitude: 73.837 },
+      { latitude: 32.734, longitude: 73.582 },
+      islamabad.coordinate,
+    ],
+    date: "Tomorrow",
+    time: "6:00 AM",
+    durationMin: 270,
+    distanceKm: 375,
+    seats: ["available", "available", "available", "taken", "taken"],
+    pricePerSeat: 2200,
+    ladiesOnly: false,
+    preferences: ["AC", "Luggage", "Charging"],
     status: "upcoming",
     requests: [],
   },
@@ -491,6 +527,14 @@ export const bookings: Booking[] = [
     status: "live",
     paid: true,
   },
+  {
+    id: "b-3",
+    rideId: "r-3",
+    passengerId: "u-rania",
+    selectedSeats: [0],
+    status: "upcoming",
+    paid: false,
+  },
 ];
 
 export const conversations: Conversation[] = [
@@ -505,12 +549,24 @@ export const conversations: Conversation[] = [
       { id: "m-2", senderId: "u-me", text: "Perfect, I will be ready outside.", sentAt: "7:16 AM" },
     ],
   },
+  {
+    id: "c-2",
+    rideId: "r-3",
+    participantIds: ["u-me", "u-rania"],
+    online: true,
+    privacyLocked: false,
+    messages: [
+      { id: "m-3", senderId: "u-rania", text: "Can you confirm the pickup is still 7:45 near DHA gate?", sentAt: "9:12 PM" },
+      { id: "m-4", senderId: "u-me", text: "Yes, pickup is confirmed and live tracking will stay on during the ride.", sentAt: "9:14 PM" },
+    ],
+  },
 ];
 
 export const defaultDraft: TripDraft = {
   origin: "DHA Phase 6",
   destination: "ITU Lahore",
   stops: [],
+  scope: "campus",
   date: "Fri 15",
   time: "08:00",
   seats: 3,

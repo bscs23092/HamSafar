@@ -1,5 +1,5 @@
 import { PropsWithChildren, ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -13,17 +13,32 @@ type Props = PropsWithChildren<{
 export function AppScreen({ children, header, footer, scroll = true }: Props) {
   const theme = useTheme();
   const content = (
-    <View style={styles.content}>
+    <Pressable onPress={Keyboard.dismiss} accessible={false} style={styles.content}>
       {header}
       {children}
-    </View>
+    </Pressable>
   );
 
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
-      <SafeAreaView edges={["top"]} style={styles.safe}>
-        {scroll ? <ScrollView contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}
-      </SafeAreaView>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.safe}
+      >
+        <SafeAreaView edges={["top"]} style={styles.safe}>
+          {scroll ? (
+            <ScrollView
+              contentContainerStyle={styles.scroll}
+              keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+              keyboardShouldPersistTaps="handled"
+            >
+              {content}
+            </ScrollView>
+          ) : (
+            content
+          )}
+        </SafeAreaView>
+      </KeyboardAvoidingView>
       {footer}
     </View>
   );

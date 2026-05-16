@@ -1,7 +1,7 @@
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { Car, Home, MessageCircle, Plus, Route, User } from "lucide-react-native";
+import { Car, Home, MessageCircle, Plus, Route, Search, User } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { AddTripScreen } from "../screens/AddTripScreen";
@@ -9,8 +9,11 @@ import { AuthScreen } from "../screens/AuthScreen";
 import { BookingDetailScreen } from "../screens/BookingDetailScreen";
 import { DemoCallScreen } from "../screens/DemoCallScreen";
 import { ChatScreen } from "../screens/ChatScreen";
+import { DriverAccountScreen } from "../screens/DriverAccountScreen";
+import { DriverChatScreen } from "../screens/DriverChatScreen";
 import { DriverDashboardScreen } from "../screens/DriverDashboardScreen";
 import { DriverProfileScreen } from "../screens/DriverProfileScreen";
+import { DriverRidesScreen } from "../screens/DriverRidesScreen";
 import { HomeScreen } from "../screens/HomeScreen";
 import { LiveTripScreen } from "../screens/LiveTripScreen";
 import { OnboardingScreen } from "../screens/OnboardingScreen";
@@ -21,12 +24,14 @@ import { SearchSheetScreen } from "../screens/SearchSheetScreen";
 import { VerificationScreen } from "../screens/VerificationScreen";
 import { useHamSafar } from "../store/HamSafarContext";
 import { useTheme } from "../theme/ThemeProvider";
+import { ModeDrawer } from "../components/ModeDrawer";
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function MainTabs() {
   const theme = useTheme();
+  const { userMode } = useHamSafar();
 
   return (
     <Tab.Navigator
@@ -53,9 +58,13 @@ function MainTabs() {
               <Home {...iconProps} />
             ) : route.name === "MyRides" ? (
               <Route {...iconProps} />
-            ) : route.name === "AddTrip" ? (
+            ) : route.name === "Action" ? (
               <View style={[styles.addCircle, { backgroundColor: theme.colors.primary }]}>
-                <Plus size={28} color={theme.colors.white} strokeWidth={2.4} />
+                {userMode === "driver" ? (
+                  <Plus size={28} color="#ffffff" strokeWidth={2.4} />
+                ) : (
+                  <Search size={24} color="#ffffff" strokeWidth={2.4} />
+                )}
               </View>
             ) : route.name === "Chat" ? (
               <MessageCircle {...iconProps} />
@@ -66,19 +75,21 @@ function MainTabs() {
           return (
             <View style={styles.tabItem}>
               {icon}
-              {focused && route.name !== "AddTrip" ? (
+              {focused && route.name !== "Action" ? (
                 <Text style={[styles.tabLabel, { color: theme.colors.primary, fontFamily: theme.fonts.label }]}>
                   {route.name === "MyRides"
-                    ? "Rides"
+                    ? userMode === "driver" ? "Trips" : "Rides"
                     : route.name === "Home"
-                      ? "Find"
-                      : route.name === "Chat"
-                        ? "Chat"
-                        : route.name}
+                      ? userMode === "driver" ? "Dashboard" : "Home"
+                      : route.name === "Action"
+                        ? userMode === "driver" ? "Post" : "Search"
+                        : route.name === "Chat"
+                          ? "Chat"
+                          : "Profile"}
                 </Text>
-              ) : route.name === "AddTrip" && focused ? (
+              ) : route.name === "Action" && focused ? (
                 <Text style={[styles.tabLabel, { color: theme.colors.primary, fontFamily: theme.fonts.label }]}>
-                  Drive
+                  {userMode === "driver" ? "Post" : "Search"}
                 </Text>
               ) : null}
             </View>
@@ -86,11 +97,11 @@ function MainTabs() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="MyRides" component={RidesScreen} />
-      <Tab.Screen name="AddTrip" component={AddTripScreen} />
-      <Tab.Screen name="Chat" component={ChatScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Home" component={userMode === "driver" ? DriverDashboardScreen : HomeScreen} />
+      <Tab.Screen name="MyRides" component={userMode === "driver" ? DriverRidesScreen : RidesScreen} />
+      <Tab.Screen name="Action" component={userMode === "driver" ? AddTripScreen : SearchSheetScreen} />
+      <Tab.Screen name="Chat" component={userMode === "driver" ? DriverChatScreen : ChatScreen} />
+      <Tab.Screen name="Profile" component={userMode === "driver" ? DriverAccountScreen : ProfileScreen} />
     </Tab.Navigator>
   );
 }
@@ -122,23 +133,26 @@ export function AppNavigator() {
         },
       }}
     >
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {authStage === "onboarding" ? <Stack.Screen name="Onboarding" component={OnboardingScreen} /> : null}
-        {authStage === "auth" ? <Stack.Screen name="Auth" component={AuthScreen} /> : null}
-        {authStage === "verify" ? <Stack.Screen name="Verification" component={VerificationScreen} /> : null}
-        {authStage === "app" ? (
-          <>
-            <Stack.Screen name="MainTabs" component={MainTabs} />
-            <Stack.Screen name="SearchSheet" component={SearchSheetScreen} />
-            <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
-            <Stack.Screen name="LiveTrip" component={LiveTripScreen} />
-            <Stack.Screen name="DemoCall" component={DemoCallScreen} />
-            <Stack.Screen name="PostRideRating" component={PostRideRatingScreen} />
-            <Stack.Screen name="DriverDashboard" component={DriverDashboardScreen} />
-            <Stack.Screen name="DriverProfile" component={DriverProfileScreen} />
-          </>
-        ) : null}
-      </Stack.Navigator>
+      <>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          {authStage === "onboarding" ? <Stack.Screen name="Onboarding" component={OnboardingScreen} /> : null}
+          {authStage === "auth" ? <Stack.Screen name="Auth" component={AuthScreen} /> : null}
+          {authStage === "verify" ? <Stack.Screen name="Verification" component={VerificationScreen} /> : null}
+          {authStage === "app" ? (
+            <>
+              <Stack.Screen name="MainTabs" component={MainTabs} />
+              <Stack.Screen name="SearchSheet" component={SearchSheetScreen} />
+              <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
+              <Stack.Screen name="LiveTrip" component={LiveTripScreen} />
+              <Stack.Screen name="DemoCall" component={DemoCallScreen} />
+              <Stack.Screen name="PostRideRating" component={PostRideRatingScreen} />
+              <Stack.Screen name="DriverDashboard" component={DriverDashboardScreen} />
+              <Stack.Screen name="DriverProfile" component={DriverProfileScreen} />
+            </>
+          ) : null}
+        </Stack.Navigator>
+        {authStage === "app" ? <ModeDrawer /> : null}
+      </>
     </NavigationContainer>
   );
 }
@@ -153,12 +167,13 @@ const styles = StyleSheet.create({
   tabItem: {
     alignItems: "center",
     justifyContent: "center",
-    minWidth: 44,
+    minWidth: 64,
     gap: 2,
   },
   tabLabel: {
-    fontSize: 10,
+    fontSize: 9,
     lineHeight: 13,
+    textAlign: "center",
   },
   addCircle: {
     width: 56,

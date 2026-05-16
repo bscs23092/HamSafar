@@ -1,4 +1,4 @@
-import { MessageCircle, ShieldCheck, Users } from "lucide-react-native";
+import { ShieldCheck, Users } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -37,7 +37,7 @@ export function RideCard({ ride, driver, vehicle, onPress }: Props) {
     >
       <View style={styles.header}>
         <View style={[styles.avatar, { borderColor: theme.colors.primary, backgroundColor: driver.avatarColor }]}>
-          <Text style={[styles.initials, { color: theme.colors.white, fontFamily: theme.fonts.heading }]}>
+          <Text style={[styles.initials, { color: "#ffffff", fontFamily: theme.fonts.heading }]}>
             {driver.initials}
           </Text>
         </View>
@@ -69,18 +69,22 @@ export function RideCard({ ride, driver, vehicle, onPress }: Props) {
             {vehicle.make} {vehicle.model}
           </Text>
           <Text style={[styles.vehicleMeta, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-            {vehicle.color} · {vehicle.plate}
+            {vehicle.color} | {vehicle.plate}
           </Text>
           {isVan ? (
             <View style={styles.vanBadgeRow}>
               <Users size={14} color={theme.colors.primary} />
               <Text style={[styles.vanSeats, { color: theme.colors.primary, fontFamily: theme.fonts.label }]}>
-                {vehicle.seats} seats · {availableCount} available
+                {vehicle.seats} seats | {availableCount} available
               </Text>
             </View>
           ) : null}
         </View>
-        <MessageCircle size={20} color={theme.colors.primary} />
+        <View style={[styles.statusTag, { borderColor: theme.colors.charcoal, backgroundColor: theme.colors.surfaceRaised }]}>
+          <Text style={[styles.statusTagText, { color: theme.colors.primary, fontFamily: theme.fonts.label }]}>
+            {availableCount} open
+          </Text>
+        </View>
       </View>
 
       <RouteTimeline
@@ -199,6 +203,18 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "flex-start",
     gap: 8,
+  },
+  statusTag: {
+    minWidth: 68,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 10,
+  },
+  statusTagText: {
+    fontSize: 12,
   },
   vanSeatSummary: {
     fontSize: 12,

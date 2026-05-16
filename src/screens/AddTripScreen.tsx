@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
-import { Calendar, Car, Clock, Users } from "lucide-react-native";
+import { Calendar, Car, Clock, Menu, Users } from "lucide-react-native";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api } from "../services/backend";
 import { AppScreen } from "../components/AppScreen";
+import { IconButton } from "../components/IconButton";
 import { InfoCard } from "../components/InfoCard";
 import { InputField } from "../components/InputField";
 import { Pill } from "../components/Pill";
@@ -16,6 +17,7 @@ import { VehicleIcon } from "../components/VehicleIcon";
 import { useHamSafar } from "../store/HamSafarContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { calculateSuggestedPrice } from "../utils/pricing";
+import { RideScope } from "../types";
 
 const dates = ["Fri 15", "Sat 16", "Sun 17", "Mon 18", "Tue 19"];
 const times = ["07:30", "08:00", "08:30", "09:00", "17:30"];
@@ -24,7 +26,7 @@ const prefs = ["AC", "Music", "Luggage", "Charging"];
 export function AddTripScreen() {
   const navigation = useNavigation<any>();
   const theme = useTheme();
-  const { vehicles, postRide, currentUser } = useHamSafar();
+  const { vehicles, postRide, currentUser, openSidebar } = useHamSafar();
   const [draft, setDraft] = useState(api.defaultDraft);
   const [loading, setLoading] = useState(false);
 
@@ -66,9 +68,28 @@ export function AddTripScreen() {
   return (
     <AppScreen
       header={
-        <SectionHeader title="Post a ride" subtitle="Set your route, seats, and vehicle for passengers to book." />
+        <View style={styles.headerRow}>
+          <IconButton onPress={openSidebar}>
+            <Menu size={20} color={theme.colors.primary} />
+          </IconButton>
+          <SectionHeader title="Post a ride" subtitle="Set your route, seats, and vehicle for passengers to book." />
+        </View>
       }
     >
+      <InfoCard>
+        <SectionHeader title="Trip type" />
+        <View style={styles.strip}>
+          {(["campus", "city", "intercity"] as RideScope[]).map((scope) => (
+            <Pill
+              key={scope}
+              label={scope === "campus" ? "Campus" : scope === "city" ? "City" : "Intercity"}
+              active={draft.scope === scope}
+              onPress={() => setDraft({ ...draft, scope })}
+            />
+          ))}
+        </View>
+      </InfoCard>
+
       <InfoCard>
         <SectionHeader title="Route" subtitle="Map opens by default. Tap From or To to pick a location." />
         <RoutePicker
@@ -138,11 +159,11 @@ export function AddTripScreen() {
                   {vehicle.make} {vehicle.model}
                 </Text>
                 <Text style={[styles.vehicleSub, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-                  {vehicle.color} · {vehicle.plate}
+                  {vehicle.color} | {vehicle.plate}
                 </Text>
                 {vanLayout ? (
                   <Text style={[styles.vanMeta, { color: theme.colors.primary, fontFamily: theme.fonts.body }]}>
-                    {vehicle.seats} seats · Shared commute van
+                    {vehicle.seats} seats | Shared commute van
                   </Text>
                 ) : (
                   <Text style={[styles.vehicleSub, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
@@ -178,6 +199,11 @@ export function AddTripScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
   strip: {
     flexDirection: "row",
     flexWrap: "wrap",

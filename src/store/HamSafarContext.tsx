@@ -21,19 +21,29 @@ import {
   SafetyState,
   TripDraft,
   User,
+  UserMode,
   Vehicle,
 } from "../types";
 
 type HamSafarContextValue = BackendState & {
   authStage: AuthStage;
   loading: boolean;
+  searchingRides: boolean;
+  userMode: UserMode;
+  sidebarOpen: boolean;
   activeRideId: string | null;
   selectedSeatIndexes: number[];
   rideResults: Ride[];
   activeSearch: RideSearch | null;
   vehicles: Vehicle[];
   setAuthStage: (stage: AuthStage) => void;
+  setUserMode: (mode: UserMode) => void;
+  toggleUserMode: () => void;
+  openSidebar: () => void;
+  closeSidebar: () => void;
   setActiveRideId: (rideId: string | null) => void;
+  prepareRideBooking: (rideId: string) => void;
+  setSelectedSeatIndexes: (indexes: number[]) => void;
   toggleSeat: (seatIndex: number) => void;
   startSession: (input: AuthSessionInput) => Promise<void>;
   verifyIdentity: (gender: User["gender"]) => Promise<void>;
@@ -88,6 +98,9 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<BackendState>(fallbackState);
   const [authStage, setAuthStage] = useState<AuthStage>("onboarding");
   const [loading, setLoading] = useState(true);
+  const [searchingRides, setSearchingRides] = useState(false);
+  const [userMode, setUserMode] = useState<UserMode>("passenger");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeRideId, setActiveRideId] = useState<string | null>(null);
   const [selectedSeatIndexes, setSelectedSeatIndexes] = useState<number[]>([]);
   const [rideResults, setRideResults] = useState<Ride[]>([]);
@@ -111,20 +124,47 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
   }, []);
 
   function buildBrowseRides(nextState: BackendState) {
-    return filterPassengerBrowseRides(
+    const eligibleRides = filterPassengerBrowseRides(
       filterRidesForUser(
         nextState.rides.filter((ride) => ride.driverId !== nextState.currentUser.id),
         nextState.currentUser,
       ),
       nextState.currentUser,
     );
+    return filterAlreadyBookedRides(eligibleRides, nextState);
+  }
+
+  function filterAlreadyBookedRides(rides: Ride[], nextState: BackendState) {
+    const activeBookingRideIds = new Set(
+      nextState.bookings
+        .filter(
+          (booking) =>
+            booking.passengerId === nextState.currentUser.id &&
+            (booking.status === "upcoming" || booking.status === "live"),
+        )
+        .map((booking) => booking.rideId),
+    );
+    return rides.filter((ride) => !activeBookingRideIds.has(ride.id));
+  }
+
+  function deriveSeatIndexes(ride: Ride, seatCount: number) {
+    return ride.seats
+      .map((seat, index) => ({ seat, index }))
+      .filter((entry) => entry.seat === "available")
+      .slice(0, seatCount)
+      .map((entry) => entry.index);
   }
 
   function resetPassengerBrowse() {
     setActiveSearch(null);
     setSelectedSeatIndexes([]);
     setActiveRideId(null);
+    setSearchingRides(false);
     setRideResults(buildBrowseRides(state));
+  }
+
+  function toggleUserMode() {
+    setUserMode((current) => (current === "passenger" ? "driver" : "passenger"));
   }
 
   function toggleSeat(seatIndex: number) {
@@ -133,6 +173,21 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
         ? current.filter((item) => item !== seatIndex)
         : [...current, seatIndex],
     );
+  }
+
+  function prepareRideBooking(rideId: string) {
+    setActiveRideId(rideId);
+    const ride = state.rides.find((item) => item.id === rideId);
+    if (!ride) {
+      setSelectedSeatIndexes([]);
+      return;
+    }
+    const requestedSeats = Math.max(activeSearch?.seats ?? 0, 0);
+    if (requestedSeats > 0) {
+      setSelectedSeatIndexes(deriveSeatIndexes(ride, requestedSeats));
+      return;
+    }
+    setSelectedSeatIndexes([]);
   }
 
   async function startSession(input: AuthSessionInput) {
@@ -151,6 +206,7 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
     const nextState = await api.logout();
     setState(nextState);
     setAuthStage("auth");
+    setSearchingRides(false);
   }
 
   async function searchRides(search: RideSearch) {
@@ -158,9 +214,20 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
       ...search,
       vehicleTypes: search.vehicleTypes ?? [],
     };
-    const results = await api.searchRides(normalized);
+    setSearchingRides(true);
     setActiveSearch(normalized);
-    setRideResults(filterPassengerBrowseRides(filterRidesForUser(results, state.currentUser), state.currentUser));
+    setSelectedSeatIndexes([]);
+    setRideResults([]);
+    const results = await api.searchRides(normalized);
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 620);
+    });
+    const visible = filterAlreadyBookedRides(
+      filterPassengerBrowseRides(filterRidesForUser(results, state.currentUser), state.currentUser),
+      state,
+    );
+    setRideResults(visible);
+    setSearchingRides(false);
   }
 
   async function bookActiveRide() {
@@ -177,12 +244,14 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
     const nextState = await api.bookRide(activeRideId, selectedSeatIndexes, activeSearch);
     setState(nextState);
     setSelectedSeatIndexes([]);
+    setSearchingRides(false);
   }
 
   async function postRide(draft: TripDraft) {
     const nextState = await api.postRide(draft);
     setState(nextState);
     setActiveSearch(null);
+    setSearchingRides(false);
     setRideResults(buildBrowseRides(nextState));
   }
 
@@ -215,6 +284,7 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
     setActiveRideId(null);
     setSelectedSeatIndexes([]);
     setActiveSearch(null);
+    setSearchingRides(false);
     setRideResults(buildBrowseRides(nextState));
   }
 
@@ -228,13 +298,22 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
       ...state,
       authStage,
       loading,
+      searchingRides,
+      userMode,
+      sidebarOpen,
       activeRideId,
       selectedSeatIndexes,
       rideResults,
       activeSearch,
       vehicles,
       setAuthStage,
+      setUserMode,
+      toggleUserMode,
+      openSidebar: () => setSidebarOpen(true),
+      closeSidebar: () => setSidebarOpen(false),
       setActiveRideId,
+      prepareRideBooking,
+      setSelectedSeatIndexes,
       toggleSeat,
       startSession,
       verifyIdentity,
@@ -259,10 +338,13 @@ export function HamSafarProvider({ children }: PropsWithChildren) {
       currentBookings,
       currentConversations,
       loading,
+      searchingRides,
+      sidebarOpen,
       activeSearch,
       rideResults,
       selectedSeatIndexes,
       state,
+      userMode,
     ],
   );
 

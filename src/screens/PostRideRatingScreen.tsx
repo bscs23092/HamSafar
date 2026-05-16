@@ -21,7 +21,10 @@ export function PostRideRatingScreen() {
   const [selectedTags, setSelectedTags] = useState<string[]>(["Safe driver"]);
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const scale = useRef(new Animated.Value(1)).current;
+  const successScale = useRef(new Animated.Value(0.92)).current;
+  const successOpacity = useRef(new Animated.Value(0)).current;
 
   function selectRating(value: number) {
     setRating(value);
@@ -41,31 +44,70 @@ export function PostRideRatingScreen() {
     setLoading(true);
     await completeActiveRide();
     setLoading(false);
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [
-          {
-            name: "MainTabs",
-            state: {
-              index: 0,
-              routes: [{ name: "Home" }],
-            },
-          },
-        ],
+    setSubmitted(true);
+    Animated.parallel([
+      Animated.timing(successOpacity, {
+        toValue: 1,
+        duration: 220,
+        useNativeDriver: true,
       }),
-    );
+      Animated.sequence([
+        Animated.spring(successScale, {
+          toValue: 1.08,
+          friction: 5,
+          tension: 150,
+          useNativeDriver: true,
+        }),
+        Animated.spring(successScale, {
+          toValue: 1,
+          friction: 6,
+          tension: 140,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start(() => {
+      setTimeout(() => {
+        navigation.dispatch(
+          CommonActions.reset({
+            index: 0,
+            routes: [
+              {
+                name: "MainTabs",
+                state: {
+                  index: 0,
+                  routes: [{ name: "Home" }],
+                },
+              },
+            ],
+          }),
+        );
+      }, 700);
+    });
   }
 
   return (
     <AppScreen>
       <View style={styles.success}>
-        <View style={[styles.check, { borderColor: theme.colors.primary }]}>
+        <Animated.View
+          style={[
+            styles.check,
+            {
+              borderColor: theme.colors.primary,
+              opacity: submitted ? successOpacity : 1,
+              transform: [{ scale: submitted ? successScale : 1 }],
+            },
+          ]}
+        >
           <Check size={42} color={theme.colors.primary} />
-        </View>
+        </Animated.View>
         <Text style={[styles.title, { color: theme.colors.white, fontFamily: theme.fonts.heading }]}>
-          Ride complete
+          {submitted ? "Rating sent" : "Ride complete"}
         </Text>
+        {submitted ? (
+          <Text style={[styles.sentCopy, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
+            Your feedback was shared with the driver successfully.
+          </Text>
+        ) : null}
       </View>
 
       <InfoCard>
@@ -83,6 +125,7 @@ export function PostRideRatingScreen() {
           placeholder="Optional comment"
           placeholderTextColor={theme.colors.muted}
           multiline
+          editable={!submitted}
           style={[
             styles.comment,
             {
@@ -92,7 +135,7 @@ export function PostRideRatingScreen() {
             },
           ]}
         />
-        <PrimaryButton label="Submit rating" onPress={submit} loading={loading} />
+        <PrimaryButton label={submitted ? "Submitted" : "Submit rating"} onPress={submit} loading={loading} disabled={submitted} />
       </InfoCard>
     </AppScreen>
   );
@@ -114,6 +157,11 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
+  },
+  sentCopy: {
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
   },
   tags: {
     flexDirection: "row",

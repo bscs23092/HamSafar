@@ -1,6 +1,5 @@
-import { Bell } from "lucide-react-native";
- import { Alert } from "react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { Bell, Menu } from "lucide-react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 
 import { AppScreen } from "../components/AppScreen";
 import { IconButton } from "../components/IconButton";
@@ -15,25 +14,30 @@ const bars = [34, 52, 44, 75, 61, 88, 70];
 
 export function DriverDashboardScreen() {
   const theme = useTheme();
-  const { currentUser, rides } = useHamSafar();
+  const { currentUser, rides, openSidebar } = useHamSafar();
   const hosted = rides.filter((ride) => ride.driverId === currentUser.id);
   const route = hosted[0]?.route ?? rides[0]?.route ?? [];
 
   return (
     <AppScreen
       header={
-        <SectionHeader
-          title={`Salaam, ${currentUser.name.split(" ")[0]}`}
-          subtitle="Driver / transporter dashboard — trips you host"
-          right={
+        <View style={styles.headerStack}>
+          <View style={styles.headerTop}>
+            <IconButton onPress={openSidebar}>
+              <Menu size={20} color={theme.colors.primary} />
+            </IconButton>
             <View style={styles.headerActions}>
               <Pill label="Online" active />
-               <IconButton onPress={() => Alert.alert("Notifications", "Demo driver alerts are all caught up.")}>
+              <IconButton onPress={() => Alert.alert("Notifications", "Demo driver alerts are all caught up.")}>
                 <Bell size={19} color={theme.colors.primary} />
               </IconButton>
             </View>
-          }
-        />
+          </View>
+          <SectionHeader
+            title={`Salaam, ${currentUser.name.split(" ")[0]}`}
+            subtitle="Trips, riders, and earnings at a glance."
+          />
+        </View>
       }
     >
       <InfoCard>
@@ -67,14 +71,14 @@ export function DriverDashboardScreen() {
                 {ride.origin.label} to {ride.destination.label}
               </Text>
               <Text style={[styles.tripSub, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-                {ride.seats.filter((seat) => seat === "available").length} seats open
+                {ride.scope} | {ride.seats.filter((seat) => seat === "available").length} seats open
               </Text>
             </View>
           </View>
         ))}
       </InfoCard>
 
-      <MapCard route={route} height={80} />
+      <MapCard route={route} height={88} />
     </AppScreen>
   );
 }
@@ -90,6 +94,15 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  headerStack: {
+    gap: 12,
+  },
+  headerTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",

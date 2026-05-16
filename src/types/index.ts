@@ -1,10 +1,12 @@
 export type AuthStage = "onboarding" | "auth" | "verify" | "app";
 export type UserMode = "passenger" | "driver";
+export type ThemeMode = "dark" | "light";
 export type UserGender = "male" | "female" | "prefer_not_to_say";
 export type GenderPreference = "any" | "female_only" | "male_only";
 export type RideStatus = "upcoming" | "live" | "completed" | "cancelled";
 export type SeatState = "available" | "taken" | "selected";
 export type VehicleType = "sedan" | "hatchback" | "suv" | "bike" | "rickshaw" | "van";
+export type RideScope = "campus" | "city" | "intercity";
 
 export type Coordinate = {
   latitude: number;
@@ -51,6 +53,7 @@ export type Ride = {
   id: string;
   driverId: string;
   vehicleId: string;
+  scope: RideScope;
   origin: RoutePoint;
   destination: RoutePoint;
   stops: RoutePoint[];
@@ -96,6 +99,7 @@ export type TripDraft = {
   origin: string;
   destination: string;
   stops: string[];
+  scope: RideScope;
   date: string;
   time: string;
   seats: number;
@@ -116,6 +120,7 @@ export type SafetyState = {
 export type RideSearch = {
   origin: string;
   destination: string;
+  scope: RideScope;
   date: string;
   seats: number;
   filters: string[];

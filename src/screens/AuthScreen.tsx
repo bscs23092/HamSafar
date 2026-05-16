@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Fingerprint, Mail, MapPin, Phone, ShieldCheck, User } from "lucide-react-native";
 
 import { InputField } from "../components/InputField";
@@ -9,6 +9,10 @@ import { VehicleIcon } from "../components/VehicleIcon";
 import { useHamSafar } from "../store/HamSafarContext";
 import { useTheme } from "../theme/ThemeProvider";
 
+function makeDemoOtp() {
+  return String(100000 + Math.floor(Math.random() * 900000));
+}
+
 export function AuthScreen() {
   const theme = useTheme();
   const { startSession } = useHamSafar();
@@ -17,20 +21,40 @@ export function AuthScreen() {
   const [city, setCity] = useState("Lahore");
   const [phone, setPhone] = useState("+92 300 1112233");
   const [email, setEmail] = useState("ahmed@itu.edu.pk");
+  const [otp, setOtp] = useState("");
+  const [sentOtp, setSentOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
 
-  async function submit() {
-    if (fullName.trim().length < 2 || city.trim().length < 2) {
+  const identifier = method === "phone" ? phone : email;
+  const identifierLabel = useMemo(
+    () => (method === "phone" ? `Demo OTP sent to ${phone}` : `Demo OTP sent to ${email}`),
+    [email, method, phone],
+  );
+
+  function sendOtp() {
+    if (fullName.trim().length < 2 || city.trim().length < 2 || identifier.trim().length < 5) {
       return;
     }
-    setLoading(true);
+    const nextOtp = makeDemoOtp();
+    setSentOtp(nextOtp);
+    setOtp("");
+    setOtpSent(true);
+  }
+
+  async function verifyOtp() {
+    if (otp.trim() !== sentOtp) {
+      return;
+    }
+    setVerifying(true);
     await startSession({
       fullName,
       city,
       phone: method === "phone" ? phone : undefined,
       email: method === "email" ? email : undefined,
     });
-    setLoading(false);
+    setVerifying(false);
   }
 
   return (
@@ -38,58 +62,84 @@ export function AuthScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={[styles.root, { backgroundColor: theme.colors.background }]}
     >
-      <View style={styles.header}>
-        <VehicleIcon size={78} />
-        <Text style={[styles.title, { color: theme.colors.white, fontFamily: theme.fonts.heading }]}>
-          HamSafar
-        </Text>
-        <Text style={[styles.copy, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-          Sign in to request verified carpools or post your own daily route.
-        </Text>
-      </View>
+      <Pressable onPress={Keyboard.dismiss} accessible={false} style={styles.screen}>
+        <View style={styles.hero}>
+          <VehicleIcon size={84} />
+          <Text style={[styles.title, { color: theme.colors.white, fontFamily: theme.fonts.heading }]}>HamSafar</Text>
+          <Text style={[styles.copy, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
+            Continue with your phone or email, receive a demo OTP, then unlock the verified carpool flow.
+          </Text>
+        </View>
 
-      <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
-        <View style={styles.methodRow}>
-          <Pill label="Phone" active={method === "phone"} icon={<Phone size={15} color={theme.colors.white} />} onPress={() => setMethod("phone")} />
-          <Pill label="Email" active={method === "email"} icon={<Mail size={15} color={theme.colors.white} />} onPress={() => setMethod("email")} />
-        </View>
-        <InputField
-          value={fullName}
-          onChangeText={setFullName}
-          keyboardType="default"
-          placeholder="Full name"
-          icon={<User size={18} color={theme.colors.primary} />}
-        />
-        <InputField
-          value={city}
-          onChangeText={setCity}
-          keyboardType="default"
-          placeholder="City"
-          icon={<MapPin size={18} color={theme.colors.primary} />}
-        />
-        <InputField
-          value={method === "phone" ? phone : email}
-          onChangeText={method === "phone" ? setPhone : setEmail}
-          keyboardType={method === "phone" ? "phone-pad" : "email-address"}
-          placeholder={method === "phone" ? "+92 3XX XXXXXXX" : "you@example.com"}
-          icon={method === "phone" ? <Phone size={18} color={theme.colors.primary} /> : <Mail size={18} color={theme.colors.primary} />}
-        />
-        <View style={styles.authRows}>
-          <View style={styles.authRow}>
-            <Fingerprint size={18} color={theme.colors.primary} />
-            <Text style={[styles.authText, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-              Credentials are saved locally on this device for the current prototype session.
-            </Text>
+        <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
+          <View style={styles.methodRow}>
+            <Pill
+              label="Phone"
+              active={method === "phone"}
+              icon={<Phone size={15} color={method === "phone" ? theme.colors.white : theme.colors.primary} />}
+              onPress={() => setMethod("phone")}
+            />
+            <Pill
+              label="Email"
+              active={method === "email"}
+              icon={<Mail size={15} color={method === "email" ? theme.colors.white : theme.colors.primary} />}
+              onPress={() => setMethod("email")}
+            />
           </View>
-          <View style={styles.authRow}>
-            <ShieldCheck size={18} color={theme.colors.primary} />
-            <Text style={[styles.authText, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-              Verification unlocks ride booking, posting, chat, and safety tracking.
-            </Text>
-          </View>
+
+          <InputField value={fullName} onChangeText={setFullName} placeholder="Full name" icon={<User size={18} color={theme.colors.primary} />} />
+          <InputField value={city} onChangeText={setCity} placeholder="City" icon={<MapPin size={18} color={theme.colors.primary} />} />
+          <InputField
+            value={identifier}
+            onChangeText={method === "phone" ? setPhone : setEmail}
+            keyboardType={method === "phone" ? "phone-pad" : "email-address"}
+            placeholder={method === "phone" ? "+92 3XX XXXXXXX" : "you@example.com"}
+            icon={method === "phone" ? <Phone size={18} color={theme.colors.primary} /> : <Mail size={18} color={theme.colors.primary} />}
+          />
+
+          {!otpSent ? (
+            <PrimaryButton label="Send demo OTP" onPress={sendOtp} loading={loading} />
+          ) : (
+            <View style={styles.otpBlock}>
+              <View style={[styles.otpBanner, { borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceRaised }]}>
+                <Fingerprint size={18} color={theme.colors.primary} />
+                <View style={styles.otpBannerCopy}>
+                  <Text style={[styles.otpLabel, { color: theme.colors.white, fontFamily: theme.fonts.label }]}>
+                    {identifierLabel}
+                  </Text>
+                  <Text style={[styles.otpValue, { color: theme.colors.primary, fontFamily: theme.fonts.heading }]}>
+                    OTP: {sentOtp}
+                  </Text>
+                </View>
+              </View>
+
+              <InputField
+                value={otp}
+                onChangeText={setOtp}
+                keyboardType="number-pad"
+                placeholder="Enter 6-digit OTP"
+                icon={<ShieldCheck size={18} color={theme.colors.primary} />}
+              />
+
+              <View style={styles.otpActions}>
+                <Pressable onPress={sendOtp}>
+                  <Text style={[styles.link, { color: theme.colors.primary, fontFamily: theme.fonts.label }]}>Resend OTP</Text>
+                </Pressable>
+                <Text style={[styles.helper, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
+                  Demo flow: enter the code shown above.
+                </Text>
+              </View>
+
+              <PrimaryButton
+                label="Verify and continue"
+                onPress={verifyOtp}
+                loading={verifying}
+                disabled={otp.trim().length !== 6 || otp.trim() !== sentOtp}
+              />
+            </View>
+          )}
         </View>
-        <PrimaryButton label="Send OTP" onPress={submit} loading={loading} />
-      </View>
+      </Pressable>
     </KeyboardAvoidingView>
   );
 }
@@ -97,11 +147,15 @@ export function AuthScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    padding: 20,
-    justifyContent: "center",
-    gap: 30,
   },
-  header: {
+  screen: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingVertical: 28,
+    justifyContent: "center",
+    gap: 28,
+  },
+  hero: {
     alignItems: "center",
     gap: 10,
   },
@@ -112,11 +166,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 14,
     lineHeight: 21,
+    maxWidth: 340,
   },
   card: {
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 18,
+    padding: 18,
     gap: 16,
   },
   methodRow: {
@@ -124,17 +179,39 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
   },
-  authRows: {
+  otpBlock: {
+    gap: 14,
+  },
+  otpBanner: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    flexDirection: "row",
     gap: 10,
   },
-  authRow: {
-    flexDirection: "row",
-    gap: 9,
-    alignItems: "flex-start",
-  },
-  authText: {
+  otpBannerCopy: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
+    gap: 2,
+  },
+  otpLabel: {
+    fontSize: 13,
+  },
+  otpValue: {
+    fontSize: 20,
+  },
+  otpActions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 10,
+  },
+  link: {
+    fontSize: 13,
+  },
+  helper: {
+    flex: 1,
+    textAlign: "right",
+    fontSize: 11,
+    lineHeight: 16,
   },
 });

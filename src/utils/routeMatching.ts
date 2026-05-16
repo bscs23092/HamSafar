@@ -1,7 +1,7 @@
 import { vehicles } from "../data/mockData";
 import { Ride, RideSearch, VehicleType } from "../types";
 
-/** Canonical labels used in mock rides — picker must resolve to these for exact matches. */
+/** Canonical labels used in mock rides; picker must resolve to these for exact matches. */
 export const CANONICAL_LOCATIONS = [
   "DHA Phase 6",
   "ITU Lahore",
@@ -60,7 +60,7 @@ export function assertRideMatchesSearch(ride: Ride, search: RideSearch) {
   if (!rideMatchesSearch(ride, search)) {
     const type = getVehicleTypeForRide(ride);
     throw new Error(
-      `Ride ${ride.id} does not match search (${search.origin} → ${search.destination}, types: ${search.vehicleTypes.join(", ") || "any"}). Got ${ride.origin.label} → ${ride.destination.label}, type ${type ?? "unknown"}.`,
+      `Ride ${ride.id} does not match search (${search.origin} to ${search.destination}, types: ${search.vehicleTypes.join(", ") || "any"}). Got ${ride.origin.label} to ${ride.destination.label}, type ${type ?? "unknown"}.`,
     );
   }
 }

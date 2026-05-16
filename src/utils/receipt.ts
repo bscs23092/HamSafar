@@ -6,16 +6,16 @@ import { Booking, Ride, User } from "../types";
 
 function buildReceiptText(ride: Ride, booking: Booking | undefined, user: User) {
   const lines = [
-    "HAMSAFAR — TRIP RECEIPT",
+    "HAMSAFAR - TRIP RECEIPT",
     "========================",
-    `Passenger: ${user.name}`,
-    `Route: ${ride.origin.label} → ${ride.destination.label}`,
+    `${booking ? "Passenger" : "Profile"}: ${user.name}`,
+    `Route: ${ride.origin.label} to ${ride.destination.label}`,
     ride.stops.length > 0 && ride.stops[0]?.label !== "No stop"
       ? `Stops: ${ride.stops.map((s) => s.label).join(", ")}`
       : null,
     `Date: ${ride.date}`,
     `Time: ${ride.time}`,
-    `Distance: ${ride.distanceKm} km · ${ride.durationMin} min`,
+    `Distance: ${ride.distanceKm} km | ${ride.durationMin} min`,
     `Fare per seat: Rs ${ride.pricePerSeat}`,
     booking ? `Seats booked: ${booking.selectedSeats.length}` : null,
     booking ? `Total: Rs ${ride.pricePerSeat * booking.selectedSeats.length}` : null,

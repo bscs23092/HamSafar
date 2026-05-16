@@ -1,42 +1,46 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
-import { Car, Phone, Send, Smile, UserRound } from "lucide-react-native";
+import { Menu, Phone, Send, Smile, UserRound } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen } from "../components/AppScreen";
 import { IconButton } from "../components/IconButton";
+import { InfoCard } from "../components/InfoCard";
 import { Pill } from "../components/Pill";
+import { PrimaryButton } from "../components/PrimaryButton";
 import { SectionHeader } from "../components/SectionHeader";
 import { useHamSafar } from "../store/HamSafarContext";
 import { useTheme } from "../theme/ThemeProvider";
-import { UserMode } from "../types";
 
-const passengerQuickReplies = ["On my way to pickup", "Reached pickup point", "Running 5 min late"];
-const driverQuickReplies = ["On my way", "Reached pickup", "Trip started"];
+const quickReplies = ["I am at the pickup point", "Running 5 minutes late", "Please keep live tracking on"];
 
 export function ChatScreen() {
   const navigation = useNavigation<any>();
   const theme = useTheme();
-  const { currentUser, currentConversations, sendMessage, getUser, getRide } = useHamSafar();
-  const [activeId, setActiveId] = useState(currentConversations[0]?.id ?? "");
+  const { currentUser, currentBookings, currentConversations, sendMessage, getUser, getRide, openSidebar } = useHamSafar();
+  const [activeId, setActiveId] = useState<string>("");
   const [draft, setDraft] = useState("");
-  const active = currentConversations.find((conversation) => conversation.id === activeId) ?? currentConversations[0];
-  const activeRide = active ? getRide(active.rideId) : undefined;
 
-  const chatRole = useMemo((): UserMode => {
-    if (!activeRide) {
-      return "passenger";
+  const bookedRideIds = useMemo(() => new Set(currentBookings.map((booking) => booking.rideId)), [currentBookings]);
+  const conversations = useMemo(
+    () => currentConversations.filter((conversation) => bookedRideIds.has(conversation.rideId)),
+    [bookedRideIds, currentConversations],
+  );
+
+  useEffect(() => {
+    if (conversations.length === 0) {
+      setActiveId("");
+      return;
     }
-    return activeRide.driverId === currentUser.id ? "driver" : "passenger";
-  }, [activeRide, currentUser.id]);
+    if (!activeId || !conversations.some((conversation) => conversation.id === activeId)) {
+      setActiveId(conversations[0].id);
+    }
+  }, [activeId, conversations]);
 
-  const otherUser = useMemo(() => {
-    const otherId = active?.participantIds.find((id) => id !== currentUser.id);
-    return otherId ? getUser(otherId) : undefined;
-  }, [active, currentUser.id, getUser]);
-
-  const otherRole: UserMode = chatRole === "driver" ? "passenger" : "driver";
-  const quickReplies = chatRole === "driver" ? driverQuickReplies : passengerQuickReplies;
+  const active = conversations.find((conversation) => conversation.id === activeId) ?? conversations[0];
+  const ride = active ? getRide(active.rideId) : undefined;
+  const otherId = active?.participantIds.find((id) => id !== currentUser.id);
+  const otherUser = otherId ? getUser(otherId) : undefined;
 
   async function submit(text = draft) {
     if (!active) {
@@ -49,135 +53,136 @@ export function ChatScreen() {
   return (
     <AppScreen
       header={
-        <SectionHeader
-          title={otherUser?.name ?? "Chat"}
-          subtitle={
-            activeRide
-              ? `You: ${chatRole === "driver" ? "Driver" : "Passenger"} · Them: ${otherRole === "driver" ? "Driver" : "Passenger"}`
-              : "Ride chat"
-          }
-          right={
-            <IconButton
-              onPress={() =>
-                navigation.navigate("DemoCall", {
-                  contactName: otherUser?.name ?? (otherRole === "driver" ? "Driver" : "Passenger"),
-                  contextLabel: activeRide
-                    ? `${activeRide.origin.label} → ${activeRide.destination.label}`
-                    : "Ride chat",
-                })
-              }
-            >
-              <Phone size={19} color={theme.colors.primary} />
-            </IconButton>
-          }
-        />
+        <View style={styles.headerRow}>
+          <IconButton onPress={openSidebar}>
+            <Menu size={20} color={theme.colors.primary} />
+          </IconButton>
+          <SectionHeader
+            title="Passenger chats"
+            subtitle="Coordinate pickup and ride details without sharing personal contact info."
+            right={
+              active ? (
+                <IconButton
+                  onPress={() =>
+                    navigation.navigate("DemoCall", {
+                      contactName: otherUser?.name ?? "Driver contact",
+                      contextLabel: ride ? `${ride.origin.label} to ${ride.destination.label}` : "Ride chat",
+                    })
+                  }
+                >
+                  <Phone size={19} color={theme.colors.primary} />
+                </IconButton>
+              ) : undefined
+            }
+          />
+        </View>
       }
     >
-      <View style={styles.conversations}>
-        {currentConversations.map((conversation) => {
-          const ride = getRide(conversation.rideId);
-          const otherId = conversation.participantIds.find((id) => id !== currentUser.id);
-          const user = otherId ? getUser(otherId) : undefined;
-          const roleOnRide = ride?.driverId === currentUser.id ? "Driver" : "Passenger";
-          return (
-            <Pill
-              key={conversation.id}
-              label={
-                ride
-                  ? `${roleOnRide}: ${ride.origin.label.split(" ")[0]} → ${ride.destination.label.split(" ")[0]}`
-                  : user?.name.split(" ")[0] ?? "Ride"
-              }
-              active={conversation.id === active?.id}
-              onPress={() => setActiveId(conversation.id)}
-            />
-          );
-        })}
-      </View>
+      {conversations.length === 0 ? (
+        <InfoCard accent>
+          <SectionHeader
+            title="No ride chats yet"
+            subtitle="Once you book a ride, the driver conversation will appear here with quick replies and call simulation."
+          />
+          <PrimaryButton label="Find a ride" onPress={() => navigation.navigate("SearchSheet")} />
+        </InfoCard>
+      ) : (
+        <>
+          <View style={styles.conversations}>
+            {conversations.map((conversation) => {
+              const conversationRide = getRide(conversation.rideId);
+              const contactId = conversation.participantIds.find((id) => id !== currentUser.id);
+              const contact = contactId ? getUser(contactId) : undefined;
+              return (
+                <Pill
+                  key={conversation.id}
+                  label={
+                    contact && conversationRide
+                      ? `${contact.name.split(" ")[0]} | ${conversationRide.time}`
+                      : "Ride chat"
+                  }
+                  active={conversation.id === active?.id}
+                  onPress={() => setActiveId(conversation.id)}
+                />
+              );
+            })}
+          </View>
 
-      {activeRide ? (
-        <View style={[styles.rideContext, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
-          {chatRole === "driver" ? (
-            <Car size={16} color={theme.colors.primary} />
-          ) : (
-            <UserRound size={16} color="#6495ED" />
-          )}
-          <Text style={[styles.rideContextText, { color: theme.colors.white, fontFamily: theme.fonts.body }]}>
-            {activeRide.origin.label} → {activeRide.destination.label} · {activeRide.time}
-          </Text>
-        </View>
-      ) : null}
-
-      <View style={[styles.privacy, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
-        <Text style={[styles.privacyText, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-          Messages are between you ({chatRole}) and {otherUser?.name ?? otherRole} ({otherRole}). Contact details stay inside HamSafar.
-        </Text>
-      </View>
-
-      <View style={styles.messages}>
-        {active?.messages.map((message) => {
-          const mine = message.senderId === currentUser.id;
-          const sender = getUser(message.senderId);
-          const senderRole =
-            message.senderId === activeRide?.driverId ? "Driver" : "Passenger";
-          return (
-            <View key={message.id} style={[styles.messageWrap, { alignSelf: mine ? "flex-end" : "flex-start" }]}>
-              {!mine ? (
-                <Text style={[styles.senderLabel, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
-                  {senderRole} · {sender?.name.split(" ")[0] ?? "Contact"}
-                </Text>
-              ) : (
-                <Text style={[styles.senderLabel, { color: theme.colors.primary, fontFamily: theme.fonts.body, textAlign: "right" }]}>
-                  You · {chatRole === "driver" ? "Driver" : "Passenger"}
-                </Text>
-              )}
-              <View
-                style={[
-                  styles.bubble,
-                  {
-                    backgroundColor: mine ? theme.colors.primary : theme.colors.surface,
-                    borderColor: mine ? theme.colors.primary : theme.colors.charcoal,
-                  },
-                ]}
-              >
-                <Text style={[styles.bubbleText, { color: theme.colors.white, fontFamily: theme.fonts.body }]}>
-                  {message.text}
-                </Text>
-              </View>
+          {ride ? (
+            <View style={[styles.context, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
+              <UserRound size={16} color={theme.colors.primary} />
+              <Text style={[styles.contextText, { color: theme.colors.white, fontFamily: theme.fonts.body }]}>
+                {ride.origin.label} to {ride.destination.label} | {ride.date} | {ride.time}
+              </Text>
             </View>
-          );
-        })}
-      </View>
+          ) : null}
 
-      <View style={styles.quick}>
-        {quickReplies.map((reply) => (
-          <Pill key={reply} label={reply} onPress={() => submit(reply)} />
-        ))}
-      </View>
+          <View style={[styles.privacy, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
+            <Text style={[styles.privacyText, { color: theme.colors.muted, fontFamily: theme.fonts.body }]}>
+              HamSafar keeps calls and chat inside the app until the ride is complete. Live tracking stays visible to trusted contacts during the trip.
+            </Text>
+          </View>
 
-      <View style={[styles.composer, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
-        <Smile size={20} color={theme.colors.primary} />
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          placeholder={`Message as ${chatRole}…`}
-          placeholderTextColor={theme.colors.muted}
-          style={[styles.input, { color: theme.colors.white, fontFamily: theme.fonts.body }]}
-        />
-        <Pressable onPress={() => submit()} style={[styles.send, { backgroundColor: theme.colors.primary }]}>
-          <Send size={18} color={theme.colors.white} />
-        </Pressable>
-      </View>
+          <View style={styles.messages}>
+            {active?.messages.map((message) => {
+              const mine = message.senderId === currentUser.id;
+              return (
+                <View key={message.id} style={[styles.messageWrap, { alignSelf: mine ? "flex-end" : "flex-start" }]}>
+                  <View
+                    style={[
+                      styles.bubble,
+                      {
+                        backgroundColor: mine ? theme.colors.primary : theme.colors.surface,
+                        borderColor: mine ? theme.colors.primary : theme.colors.charcoal,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.bubbleText, { color: theme.colors.white, fontFamily: theme.fonts.body }]}>
+                      {message.text}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+
+          <View style={styles.quick}>
+            {quickReplies.map((reply) => (
+              <Pill key={reply} label={reply} onPress={() => submit(reply)} />
+            ))}
+          </View>
+
+          <View style={[styles.composer, { backgroundColor: theme.colors.surface, borderColor: theme.colors.charcoal }]}>
+            <Smile size={20} color={theme.colors.primary} />
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Message driver"
+              placeholderTextColor={theme.colors.muted}
+              style={[styles.input, { color: theme.colors.white, fontFamily: theme.fonts.body }]}
+            />
+            <Pressable onPress={() => submit()} style={[styles.send, { backgroundColor: theme.colors.primary }]}>
+              <Send size={18} color={theme.colors.white} />
+            </Pressable>
+          </View>
+        </>
+      )}
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
   conversations: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
   },
-  rideContext: {
+  context: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -185,9 +190,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
   },
-  rideContextText: {
-    fontSize: 12,
+  contextText: {
     flex: 1,
+    fontSize: 12,
   },
   privacy: {
     borderWidth: 1,
@@ -200,15 +205,10 @@ const styles = StyleSheet.create({
   },
   messages: {
     minHeight: 260,
-    gap: 12,
+    gap: 10,
   },
   messageWrap: {
-    maxWidth: "86%",
-    gap: 4,
-  },
-  senderLabel: {
-    fontSize: 10,
-    paddingHorizontal: 4,
+    maxWidth: "84%",
   },
   bubble: {
     borderWidth: 1,

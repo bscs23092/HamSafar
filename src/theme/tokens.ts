@@ -1,4 +1,4 @@
-export const colors = {
+export const darkColors = {
   primary: "#008080",
   background: "#000000",
   surface: "#0d1a1a",
@@ -11,6 +11,23 @@ export const colors = {
   muted: "#9ca7a7",
   line: "rgba(74,74,74,0.7)",
   mapBackground: "#0a1818",
+  overlay: "rgba(0,0,0,0.56)",
+};
+
+export const lightColors = {
+  primary: "#008080",
+  background: "#f4f8f7",
+  surface: "#ffffff",
+  surfaceRaised: "#e7f0ef",
+  charcoal: "#b9c4c2",
+  amber: "#EF9F27",
+  danger: "#e74c3c",
+  success: "#1fa971",
+  white: "#0f1b1b",
+  muted: "#5a6a68",
+  line: "rgba(120,135,132,0.45)",
+  mapBackground: "#dfeeee",
+  overlay: "rgba(12,19,19,0.28)",
 };
 
 export const radius = {

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { Keyboard, StyleSheet, TextInput, View } from "react-native";
 
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -20,9 +20,12 @@ export function InputField({ value, onChangeText, placeholder, icon, keyboardTyp
       <TextInput
         value={value}
         onChangeText={onChangeText}
+        onSubmitEditing={Keyboard.dismiss}
+        blurOnSubmit
         placeholder={placeholder}
         placeholderTextColor={theme.colors.muted}
         keyboardType={keyboardType}
+        returnKeyType="done"
         style={[styles.input, { color: theme.colors.white, fontFamily: theme.fonts.body }]}
       />
     </View>

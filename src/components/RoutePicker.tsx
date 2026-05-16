@@ -113,7 +113,7 @@ export function RoutePicker({ value, onChange, mapHeight = 200, showEmbeddedMap 
       >
         <MapPin size={16} color={theme.colors.primary} />
         <Text style={[styles.mapToggleText, { color: theme.colors.white, fontFamily: theme.fonts.label }]}>
-          {mapOpen ? "Map open — tap a field to pick location" : "Show map"}
+          {mapOpen ? "Map open | tap a field to pick location" : "Show map"}
         </Text>
       </Pressable>
       ) : (

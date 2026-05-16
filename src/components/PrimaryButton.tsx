@@ -23,6 +23,7 @@ export function PrimaryButton({
   const theme = useTheme();
   const isFilled = variant === "filled";
   const isDanger = variant === "danger";
+  const foreground = isFilled || isDanger ? "#ffffff" : theme.colors.white;
 
   return (
     <Pressable
@@ -42,11 +43,11 @@ export function PrimaryButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={theme.colors.white} />
+        <ActivityIndicator color={foreground} />
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, { color: theme.colors.white, fontFamily: theme.fonts.label }]}>
+          <Text style={[styles.label, { color: foreground, fontFamily: theme.fonts.label }]}>
             {label}
           </Text>
         </>

@@ -15,7 +15,7 @@ import { calculateSuggestedPrice, estimateRouteDistanceKm } from "../utils/prici
 import { assertPassengerCanBook, validateDriverCanPost } from "../utils/rideRules";
 import { assertRideMatchesSearch, normalizeLocationLabel, rideMatchesSearch } from "../utils/routeMatching";
 
-const STORAGE_KEY = "hamsafar.prototype.state.v5";
+const STORAGE_KEY = "hamsafar.prototype.state.v6";
 
 const defaultSafety = seedSafety;
 
@@ -154,6 +154,7 @@ export const api = {
       const verifiedFilter = filters.has("Verified") ? driver?.verified !== false : true;
       const acFilter = filters.has("AC") ? ride.preferences.includes("AC") : true;
       const lowPriceFilter = filters.has("Low price") ? ride.pricePerSeat <= 120 : true;
+      const scopeFilter = ride.scope === normalizedSearch.scope;
       const dateFilter =
         dateQuery === "today" || dateQuery === "tomorrow"
           ? ride.date.toLowerCase() === dateQuery
@@ -163,6 +164,7 @@ export const api = {
       return (
         availableSeats >= seats
         && routeMatch
+        && scopeFilter
         && ladiesFilter
         && verifiedFilter
         && acFilter
@@ -255,6 +257,7 @@ export const api = {
       id: `r-${Date.now()}`,
       driverId: state.currentUser.id,
       vehicleId: vehicle.id,
+      scope: draft.scope,
       origin: {
         label: draft.origin,
         city: "Lahore",
